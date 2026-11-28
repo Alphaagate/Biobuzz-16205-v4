@@ -52,8 +52,8 @@ public class ServoTurret {
     // 0 degrees = forward
     // Positive = counterclockwise
 
-    public static double MIN_ANGLE_DEG = -180.0;
-    public static double MAX_ANGLE_DEG = 180.0;
+    public static double MIN_ANGLE_DEG = -175.0;
+    public static double MAX_ANGLE_DEG = 175.0;
 
 
     // =========================================
@@ -177,52 +177,50 @@ public class ServoTurret {
             double fieldAngle,
             double distance
     ) {
-
         currentRobotPose = robotPose;
         distanceToGoal = distance;
 
-        // Calculate the desired angle relative to the robot
-        double relative = normalizeAngle(
-                fieldAngle - robotPose.heading()
-        );
+        // Desired angle relative to the robot, with calibration offsets
+        double relative = normalizeAngle(fieldAngle - robotPose.heading());
+        relative = normalizeAngle(relative + HEADING_OFFSET);
 
-        // Apply calibration offsets
-        relative = normalizeAngle(
-                relative + HEADING_OFFSET
-        );
+        double desiredDeg = Math.toDegrees(relative) + TRIM_DEG;
 
-        double desiredDeg =
-                Math.toDegrees(relative) + TRIM_DEG;
-
-        // Read the actual turret encoder angle.
-        // Do NOT normalize this angle.
-        // It can exceed 360 degrees on a continuous turret.
+        // Where the turret actually is (NOT normalized; limited by the wire)
         double currentDeg = getTurretAngleDegrees();
 
-        // Find the equivalent target requiring the shortest rotation.
-    // Calculate shortest rotation.
-    // Range: -180 degrees to +180 degrees.
-    // Exactly 180 degrees always chooses the negative direction.
-        double deltaDeg = desiredDeg - currentDeg;
+        // Equivalent targets: same direction, different number of turns
+        double base = normalizeDegrees(desiredDeg);   // -180..180
+        double[] candidates = { base, base + 360.0, base - 360.0 };
 
-        while (deltaDeg >= 180.0) {
-            deltaDeg -= 360.0;
+        double bestTarget = Double.NaN;
+        double bestDistance = Double.MAX_VALUE;
+
+        // Pick the candidate INSIDE the wire limits that is closest to the current angle
+        for (double candidate : candidates) {
+            if (candidate < MIN_ANGLE_DEG || candidate > MAX_ANGLE_DEG) continue;
+
+            double dist = Math.abs(candidate - currentDeg);
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                bestTarget = candidate;
+            }
         }
 
-        while (deltaDeg < -180.0) {
-            deltaDeg += 360.0;
+        // If limits are narrower than 360 and the goal is in the dead zone,
+        // no candidate fits: go to the nearest limit instead.
+        if (Double.isNaN(bestTarget)) {
+            double distToMin = Math.abs(base - MIN_ANGLE_DEG);
+            double distToMax = Math.abs(base - MAX_ANGLE_DEG);
+            bestTarget = (distToMin < distToMax) ? MIN_ANGLE_DEG : MAX_ANGLE_DEG;
         }
 
-        double bestTarget = currentDeg + deltaDeg;
+        // Final safety clamp
+        bestTarget = Math.max(MIN_ANGLE_DEG, Math.min(MAX_ANGLE_DEG, bestTarget));
 
         targetAngleDeg = bestTarget;
+        targetTicks = (int) Math.round(bestTarget * ticksPerDegree());
 
-        // Convert turret degrees to motor encoder ticks
-        targetTicks = (int) Math.round(
-                bestTarget * ticksPerDegree()
-        );
-
-        // Command the turret
         turretMotor.setTargetPosition(targetTicks);
         turretMotor.setPower(MAX_POWER);
     }
@@ -307,7 +305,11 @@ public class ServoTurret {
     // =========================================
     // ANGLE NORMALIZATION
     // =========================================
-
+    private double normalizeDegrees(double deg) {
+        while (deg > 180.0)   deg -= 360.0;
+        while (deg <= -180.0) deg += 360.0;
+        return deg;
+    }
     private double normalizeAngle(double a) {
 
         while (a > Math.PI) {

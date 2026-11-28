@@ -46,7 +46,7 @@ public class TwoTipAuto extends LinearOpMode {
     private final Pose pickupCornerPose = poseFactory.of(9, 9, 180);
     private final Pose shootCornerStartPose = poseFactory.of(9, 9, 180);
     private final Pose shootCornerPose = poseFactory.of(39, 9, 180);
-    private final Pose intakeFlowerPose = poseFactory.of(12, 48, 180);
+    private final Pose intakeFlowerPose = poseFactory.of(13, 48, 180);
     private final Pose intakeFlowerControl1Pose = poseFactory.of(40.1234, 52.3672, 0);
     private final Pose shootFarStartPose = poseFactory.of(12, 48, 180);
     private final Pose shootFarPose = poseFactory.of(48, 129.165, 90);
@@ -101,15 +101,15 @@ public class TwoTipAuto extends LinearOpMode {
 
         shootCorner = line(shootCornerStartPose, shootCornerPose).linear(shootCornerStartPose, shootCornerPose);
 
-        intakeFlower = Paths.curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerPose).constant(intakeFlowerPose).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        intakeFlower = Paths.curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerPose).constant(intakeFlowerPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
 
-        shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
 
-        pickupLimelight = curve(shootFarPose, pickupLimelightControl1Pose, pickupLimelightPose).heading(Interpolator.piecewise().until(0.114, Interpolator.constant(pickupLimelightSegment1HeadingPose)).until(1, Interpolator.tangent)).with(Constants.foresightConfig.maxPathSpeed.at(0.2));
+        pickupLimelight = curve(shootFarPose, pickupLimelightControl1Pose, pickupLimelightPose).heading(Interpolator.piecewise().until(0.114, Interpolator.constant(pickupLimelightSegment1HeadingPose)).until(1, Interpolator.tangent));//.with(Constants.foresightConfig.maxPathSpeed.at(0.2));
 
-        shootLimelight = Paths.curve(pickupLimelightPose, shootLimelightControl1Pose, shootLimelightPose).constant(shootLimelightPose).with(Constants.foresightConfig.maxPathSpeed.at(0.2));
+        shootLimelight = Paths.curve(pickupLimelightPose, shootLimelightControl1Pose, shootLimelightPose).constant(shootLimelightPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.2));
 
-        park = line(shootLimelightPose, parkPose).constant(parkPose).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        park = line(shootLimelightPose, parkPose).constant(parkPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
     private Command followWithActionAtDistance(
@@ -187,9 +187,10 @@ public class TwoTipAuto extends LinearOpMode {
                 robot.stopIntake(),
                 follow(robot.follower, shootFar),
                 robot.shoot(),
+                waitMs(1000.0),
                 robot.shootOff(),
-                robot.rampup(),
                 parallel(
+                        robot.rampup(),
                         follow(robot.follower, pickupLimelight),
                         robot.intake()
                 ),
@@ -211,7 +212,6 @@ public class TwoTipAuto extends LinearOpMode {
 
             if (robot.follower.pose().y() >= 70.0) {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 80.0;
                 ServoTurret.GOAL_Y = 80.0;
             } else {
                 ServoTurret.GOAL_X = 60.0;

@@ -9,6 +9,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.pedro.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Robot;
 
+import java.util.zip.Adler32;
+
 @TeleOp(name = "TuffTeleTest")
 public class TeleTest extends OpMode {
     Robot robot;
@@ -20,6 +22,8 @@ public class TeleTest extends OpMode {
         robot = new Robot(hardwareMap);
         robot.follower.setPose(OpModeStorage.autonomousEndPose);
         robot.follower.update();
+
+
     }
 
     @Override
@@ -61,6 +65,9 @@ public class TeleTest extends OpMode {
         }
         lastA = gamepad1.a;
         robot.follower.update();
+        ServoTurret turret;
+        turret = new ServoTurret();
+        turret.update(robot.follower);
 
         Pose p = robot.follower.pose();
         telemetry.addData("X", p.x());

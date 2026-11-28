@@ -38,7 +38,7 @@ public class Hood {
     private double servoPosition = 0.5;
 
     public Hood(HardwareMap hardwareMap) {
-        hood = hardwareMap.get(Servo.class, "hood");
+        hood = hardwareMap.get(Servo.class, "hoodservo");
     }
 
     // =========================================
