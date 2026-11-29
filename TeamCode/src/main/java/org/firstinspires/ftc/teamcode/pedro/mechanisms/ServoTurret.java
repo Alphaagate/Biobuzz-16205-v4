@@ -12,6 +12,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class ServoTurret {
 
     private DcMotorEx turretMotor;
+    private double angleOffsetDeg = 0.0;   // 0 in auto, set from auto's end angle in teleop
+
 
     // =========================================
     // FIELD TARGET: HIVE
@@ -92,44 +94,31 @@ public class ServoTurret {
     // =========================================
 
     public void init(HardwareMap hwMap) {
-
-        turretMotor = hwMap.get(
-                DcMotorEx.class,
-                "turret"
-        );
-
-        // Change to REVERSE if positive encoder
-        // movement does not correspond to CCW.
-
-        turretMotor.setDirection(
-                DcMotorSimple.Direction.FORWARD
-        );
-
-        turretMotor.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE
-        );
-
-        // IMPORTANT:
-        // Physically center the turret before initializing.
-        // Its forward-facing position becomes encoder zero.
-
-        turretMotor.setMode(
-                DcMotor.RunMode.STOP_AND_RESET_ENCODER
-        );
-
-        turretMotor.setTargetPosition(0);
-
-        turretMotor.setMode(
-                DcMotor.RunMode.RUN_TO_POSITION
-        );
-
-        turretMotor.setPositionPIDFCoefficients(
-                POSITION_P
-        );
-
-        turretMotor.setPower(MAX_POWER);
+        init(hwMap, true);
     }
 
+    public void init(HardwareMap hwMap, boolean resetEncoder) {
+        turretMotor = hwMap.get(DcMotorEx.class, "turret");
+        turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        if (resetEncoder) {
+            // Turret must be physically centered. Current position becomes 0.
+            turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            turretMotor.setTargetPosition(0);
+        } else {
+            // Keep the existing encoder count (e.g. carried over from auto).
+            // Hold the CURRENT position, not 0, so it doesn't snap forward.
+            turretMotor.setTargetPosition(turretMotor.getCurrentPosition());
+        }
+
+        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        turretMotor.setPositionPIDFCoefficients(POSITION_P);
+        turretMotor.setPower(MAX_POWER);
+
+        targetTicks = turretMotor.getCurrentPosition();
+        targetAngleDeg = getTurretAngleDegrees();
+    }
 
     // =========================================
     // AUTOMATIC FIELD TARGETING
@@ -144,6 +133,9 @@ public class ServoTurret {
         );
     }
 
+    public void setAngleOffsetDeg(double offset) {
+        angleOffsetDeg = offset;
+    }
 
     public void aimAtFieldPoint(
             Pose robotPose,
@@ -219,8 +211,7 @@ public class ServoTurret {
         bestTarget = Math.max(MIN_ANGLE_DEG, Math.min(MAX_ANGLE_DEG, bestTarget));
 
         targetAngleDeg = bestTarget;
-        targetTicks = (int) Math.round(bestTarget * ticksPerDegree());
-
+        targetTicks = (int) Math.round((bestTarget - angleOffsetDeg) * ticksPerDegree());
         turretMotor.setTargetPosition(targetTicks);
         turretMotor.setPower(MAX_POWER);
     }
@@ -347,9 +338,7 @@ public class ServoTurret {
 
 
     public double getTurretAngleDegrees() {
-
-        return turretMotor.getCurrentPosition()
-                / ticksPerDegree();
+        return turretMotor.getCurrentPosition() / ticksPerDegree() + angleOffsetDeg;
     }
 
 

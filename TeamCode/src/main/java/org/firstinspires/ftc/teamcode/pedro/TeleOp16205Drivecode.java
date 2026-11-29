@@ -25,10 +25,12 @@ public class TeleOp16205Drivecode extends LinearOpMode {
     private static final double SLOPE_A = 73.68;
     private static final double INTERCEPT_B = 1475.55;
 
-    public static double p = 0.01, i = 0.0, d = 0.0;
+    public static double p = 0.015, i = 0.0, d = 0.0;
     public static double f = 0.00041;
-    private boolean gateUp = false;
+    private boolean rampUp = false;
     private boolean lastA = false;
+
+    private boolean idleOn = false;
     private PIDController controller = new PIDController(p, i, d);
 
     private static int target_velocity = 1500;
@@ -62,7 +64,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 
         hoodposition = 0.5;
         hoodservo.setPosition(hoodposition);
-        rampservo.setPosition(1.0);
+        rampservo.setPosition(0);
 
         imu = hardwareMap.get(IMU.class, "imu");
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
@@ -76,16 +78,19 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         backRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
 
         follower = Constants.create(hardwareMap);
-        follower.setPose(new Pose(8.6721, 103.9427, Math.toRadians(270)));
-
+        follower.setPose(OpModeStorage.autonomousEndPose);
         telemetry.addData("Status", "Initialized");
         telemetry.update();
 
         double botHeading, rotX, rotY, x, y, rx;
 
-        turret = new ServoTurret();
-        turret.init(hardwareMap);
+
         gate = new Gate(hardwareMap);
+        robot = new Robot(hardwareMap, false);
+        robot.follower.setPose(OpModeStorage.autonomousEndPose);
+        robot.follower.update();
+        robot.turret.setAngleOffsetDeg(OpModeStorage.turretEndAngleDeg);
+
 
         waitForStart();
 
@@ -103,7 +108,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             OUTTAKE MOTOR CODE
             ---------------------*/
             follower.update();
-            turret.update(follower);
+            robot.turret.update(follower);
 
             double robotX = follower.pose().x();
             double robotY = follower.pose().y();
@@ -123,15 +128,15 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             SHOOT BUTTON (Right Trigger) vs INTAKE BUTTON (Left Trigger)
             ---------------------------------------------------*/
 
-            if (currentGamepad1.right_trigger > 0.3) {
+            if (currentGamepad1.left_trigger > 0.3) {
                 outtakemotor.setPower(Math.max(0.0, Math.min(1.0, power)));
                 // Open gate, spin up flywheel, and feed with both intake & transfer
-                if (flywheelVelo >= target_velocity - 50) {
+                if (flywheelVelo >= target_velocity - 100) {
                     isFiring = true;
                 }
                 if (isFiring) {
                     gate.gateOpen();
-                    intake.setPower(-0.8);
+                    intake.setPower(0.8);
                     transfer.setPower(0.4);
                 } else {
                     gate.gateClosed();
@@ -144,32 +149,38 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                 gate.gateClosed();
                 outtakemotor.setPower(0.0);
                 controller.reset();
-                if (currentGamepad1.left_trigger > 0.3) {
+
+                if (currentGamepad1.right_trigger > 0.3) {
                     // Intake only + slow transfer (0.1)
-                    intake.setPower(-0.8);
+                    intake.setPower(0.8);
                     transfer.setPower(0.8);
-                } else if (currentGamepad1.left_bumper) {
+                } else if (currentGamepad1.right_bumper) {
                     // Reverse/unjam intake
                     transfer.setPower(-0.4);
-                    intake.setPower(0.8);
-                } else {
+                    intake.setPower(-0.8);
+                } else if (gamepad1.a) {
+                    rampservo.setPosition(0);    // Move servo to UP position
+                }
+                else if (gamepad1.b) {
+                    rampservo.setPosition(0.8);
+                }//rampup is command builder so the commands dont doanything in teleop
+//                else if (currentGamepad1.x && !previousGamepad1.x) {
+//                    idleOn = !idleOn;
+//                    robot.shooter.setPower(0.3);
+//                }
+
+                //                if (gamepad1.y) {
+//                    robot.shooter.setPower(0);
+//                    idleOn = false;
+//                }
+                else {
                     intake.setPower(0.0);
                     transfer.setPower(0.0);
                 }
             }
 
 
-            if (gamepad1.a && !lastA) {
-                gateUp = !gateUp;
 
-                if (gateUp) {
-                    gate.gateOpen();
-//                robot.ramp.rampUp();    // Move servo to UP position
-                } else {
-                    gate.gateClosed();
-//                robot.ramp.rampDown();  // Move servo to DOWN position
-                }//rampup is command builder so the commands dont doanything in teleop
-            }
 
             // D-pad velocity trim for outtake motor
             if (currentGamepad1.dpad_up && !previousGamepad1.dpad_up) {
@@ -180,9 +191,9 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 
             // Hood servo control
             if (currentGamepad1.dpad_right && !previousGamepad1.dpad_right) {
-                turret.adjustTrim(-3.0);
+                robot.turret.adjustTrim(-5.0);
             } else if (currentGamepad1.dpad_left && !previousGamepad1.dpad_left) {
-                turret.adjustTrim(3.0);
+                robot.turret.adjustTrim(5.0);
             }
 
             hoodservo.setPosition(hoodposition);
@@ -217,7 +228,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         frontRightDrive.setPower(0);
         backLeftDrive.setPower(0);
         backRightDrive.setPower(0);
-        turret.stop();
+        robot.turret.stop();
     }
 
     public void moveRobot(double x, double y, double yaw) {

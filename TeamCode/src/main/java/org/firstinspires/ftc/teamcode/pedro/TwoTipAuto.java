@@ -146,7 +146,7 @@ public class TwoTipAuto extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        robot = new Robot(hardwareMap);
+        robot = new Robot(hardwareMap, true);
         Scheduler.reset();
         robot.follower.setPose(startPose);
 
@@ -185,7 +185,10 @@ public class TwoTipAuto extends LinearOpMode {
                         waitMs(1000.0)
                         ),
                 robot.stopIntake(),
-                follow(robot.follower, shootFar),
+                robot.rampup(),
+                parallel(
+                        follow(robot.follower, shootFar)
+                ),
                 robot.shoot(),
                 waitMs(1000.0),
                 robot.shootOff(),
@@ -198,8 +201,9 @@ public class TwoTipAuto extends LinearOpMode {
                 follow(robot.follower, shootLimelight),
                 robot.shoot(),
                 robot.shootOff(),
-
+                robot.rampdown(),
                 follow(robot.follower, park)
+
         );
         telemetry.addLine("Initialized - Ready!");
         telemetry.update();
@@ -305,6 +309,8 @@ public class TwoTipAuto extends LinearOpMode {
         }
         robot.shootOff();
         robot.stopIntake();
+        OpModeStorage.autonomousEndPose = robot.follower.pose();
+        OpModeStorage.turretEndAngleDeg = robot.turret.getTurretAngleDegrees();
     }
 
 

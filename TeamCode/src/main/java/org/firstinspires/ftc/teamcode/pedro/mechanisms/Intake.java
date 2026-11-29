@@ -28,7 +28,18 @@ public class Intake {
         intake.setPower(intakePower);
         transfer.setPower(transferPower);
     }
+    public void intakeTele() {
+        set(INTAKE_POWER, TRANSFER_POWER);
+    }
 
+    public void spitoutTele() {
+        set(SPITOUT_POWER, SPITOUT_POWER);
+    }
+
+
+    public void stopTele() {
+        set(OFF, OFF);
+    }
     public void spinIdle() {
         set(IDLE, IDLE);
     }
@@ -41,9 +52,7 @@ public class Intake {
         return Commands.instant(() -> set(INTAKE_POWER, TRANSFER_POWER));
     }
 
-    public CommandBuilder spitout() {
-        return Commands.instant(() -> set(SPITOUT_POWER, SPITOUT_POWER));
-    }
+
 
     public CommandBuilder idle() {
         return Commands.instant(this::spinIdle);

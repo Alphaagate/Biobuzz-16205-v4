@@ -225,7 +225,7 @@ public class LimelightDriveTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        robot = new Robot(hardwareMap);
+        robot = new Robot(hardwareMap, true);
         Scheduler.reset();
         robot.follower.setPose(startPose);
 

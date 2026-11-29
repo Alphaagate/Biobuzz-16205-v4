@@ -154,7 +154,7 @@ public class DriveTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        robot = new Robot(hardwareMap);
+        robot = new Robot(hardwareMap, true);
         Scheduler.reset();
 
         robot.follower.setPose(pickupCornerStartPose);

@@ -45,12 +45,12 @@ public class Robot {
     public static Pose defaultPose = new Pose(8 + 24, 6.25 + 24, 0);
     public static Pose shootTarget = new Pose(ServoTurret.GOAL_X, ServoTurret.GOAL_Y, 0);
 
-    public Robot(HardwareMap hardwareMap) {
+    public Robot(HardwareMap hardwareMap, boolean resetTurret) {
 
 //        l = new Limelight(h, a);
         shooter = new Shooter(hardwareMap);
         turret = new ServoTurret();
-        turret.init(hardwareMap);   // ServoTurret uses init(), not a constructor
+        turret.init(hardwareMap, resetTurret);   // ServoTurret uses init(), not a constructor
         ramp = new Ramp(hardwareMap);
         gate = new Gate(hardwareMap);
         hood = new Hood(hardwareMap);
