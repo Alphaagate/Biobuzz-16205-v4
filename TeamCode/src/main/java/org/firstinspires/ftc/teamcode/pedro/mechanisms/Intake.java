@@ -13,7 +13,9 @@ public class Intake {
     public static final double OFF = 0;
     public static final double IDLE = 0.5;
     public static final double INTAKE_POWER = 1;
-    private static final double TRANSFER_POWER = 0.8;
+    private static final double TRANSFER_POWER_SHOOT = 0.8;
+    private static final double TRANSFER_POWER_INTAKE = 0.3;
+
     public static final double SPITOUT_POWER = -1;
 
 
@@ -29,7 +31,10 @@ public class Intake {
         transfer.setPower(transferPower);
     }
     public void intakeTele() {
-        set(INTAKE_POWER, TRANSFER_POWER);
+        set(INTAKE_POWER, TRANSFER_POWER_INTAKE);
+    }
+    public void intakeTeleShoot() {
+        set(INTAKE_POWER, TRANSFER_POWER_SHOOT);
     }
 
     public void spitoutTele() {
@@ -49,7 +54,7 @@ public class Intake {
     }
 
     public CommandBuilder intake() {
-        return Commands.instant(() -> set(INTAKE_POWER, TRANSFER_POWER));
+        return Commands.instant(() -> set(INTAKE_POWER, TRANSFER_POWER_SHOOT));
     }
 
 

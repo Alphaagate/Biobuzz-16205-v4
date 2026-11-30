@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.pedro.mechanisms;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -12,7 +13,7 @@ public class OwenIntake {
     public void init(HardwareMap hwMap) {
         intake = hwMap.get(DcMotor.class, "intake");
         intake2 = hwMap.get(DcMotor.class, "transfer");
-
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
     }
     public void intakeonly(){
@@ -21,7 +22,7 @@ public class OwenIntake {
     }
     public void allspin(){
         intake.setPower(-1);
-        intake2.setPower(1);
+        intake2.setPower(0.7);
 //        VectorLeft.setPower(-1);
 //        VectorRight.setPower(1);
     }

@@ -27,8 +27,8 @@ public class Shooter {
     // way around: kV * 1800 would be 64.8 (full power at any target). 0.00041 is the
     // per-velocity-unit term (kV) and 0.036 is the static term (kS), which also matches
     // OwenFlywheel.java (kV = 0.00036, kS = 0.08).
-    public static double P = 0.005;
-    public static double kV = 0.00041;
+    public static double P = 0.006;
+    public static double kV = 0.00042;
     public static double kS = 0.036;
 
     // "Ready to shoot" window: measured speed must stay within TOLERANCE_RPM of the target

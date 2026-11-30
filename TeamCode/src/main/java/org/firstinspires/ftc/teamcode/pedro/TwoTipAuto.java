@@ -27,7 +27,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 
-import org.firstinspires.ftc.teamcode.pedro.mechanisms.MovingShotCalculator;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.ServoTurret;
 
 @Autonomous
@@ -49,10 +48,11 @@ public class TwoTipAuto extends LinearOpMode {
     private final Pose intakeFlowerPose = poseFactory.of(13, 48, 180);
     private final Pose intakeFlowerControl1Pose = poseFactory.of(40.1234, 52.3672, 0);
     private final Pose shootFarStartPose = poseFactory.of(12, 48, 180);
-    private final Pose shootFarPose = poseFactory.of(48, 129.165, 90);
+    private final Pose shootFarPose = poseFactory.of(48, 122, 90);
     private final Pose shootFarControl1Pose = poseFactory.of(31.5437, 51.0714, 0);
     private final Pose shootFarControl2Pose = poseFactory.of(6.6204, 111.3712, 0);
     private final Pose shootFarControl3Pose = poseFactory.of(50.3263, 95.8882, 0);
+    private final Pose shootFarFlowerPose = poseFactory.of(48, 129, 90);
     private final Pose pickupLimelightPose = poseFactory.of(59.2357, 30.8386, -99.0469);
     private final Pose pickupLimelightControl1Pose = poseFactory.of(67.4289, 82.2959, 0);
     private final Pose pickupLimelightSegment1HeadingPose = poseFactory.of(59.2357, 30.8386, 90);
@@ -88,6 +88,7 @@ public class TwoTipAuto extends LinearOpMode {
     protected Path shootCorner;
     protected Path intakeFlower;
     protected Path shootFar;
+    protected Path shootFarFlower;
     protected Path pickupLimelight;
     protected Path shootLimelight;
     protected Path park;
@@ -104,6 +105,8 @@ public class TwoTipAuto extends LinearOpMode {
         intakeFlower = Paths.curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerPose).constant(intakeFlowerPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
 
         shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+
+        shootFarFlower = line(shootFarPose, shootFarFlowerPose).constant(shootFarFlowerPose);
 
         pickupLimelight = curve(shootFarPose, pickupLimelightControl1Pose, pickupLimelightPose).heading(Interpolator.piecewise().until(0.114, Interpolator.constant(pickupLimelightSegment1HeadingPose)).until(1, Interpolator.tangent));//.with(Constants.foresightConfig.maxPathSpeed.at(0.2));
 
@@ -185,10 +188,15 @@ public class TwoTipAuto extends LinearOpMode {
                         waitMs(1000.0)
                         ),
                 robot.stopIntake(),
-                robot.rampup(),
                 parallel(
                         follow(robot.follower, shootFar)
                 ),
+                robot.shoot(),
+                waitMs(1000.0),
+                robot.shootOff(),
+                robot.intake(),
+//                robot.hood.),
+                follow(robot.follower, shootFarFlower),
                 robot.shoot(),
                 waitMs(1000.0),
                 robot.shootOff(),
@@ -202,9 +210,9 @@ public class TwoTipAuto extends LinearOpMode {
                 robot.shoot(),
                 robot.shootOff(),
                 robot.rampdown(),
-                follow(robot.follower, park)
+                follow(robot.follower, park));
 
-        );
+
         telemetry.addLine("Initialized - Ready!");
         telemetry.update();
 

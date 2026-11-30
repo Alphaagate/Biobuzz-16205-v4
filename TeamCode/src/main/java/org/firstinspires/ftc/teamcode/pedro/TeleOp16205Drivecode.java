@@ -95,7 +95,13 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-
+            if (robot.follower.pose().y() >= 70.0) {
+                ServoTurret.GOAL_X = 60.0;
+                ServoTurret.GOAL_Y = 96.0;
+            } else {
+                ServoTurret.GOAL_X = 60.0;
+                ServoTurret.GOAL_Y = 48.0;
+            }
             previousGamepad1.copy(currentGamepad1);
             currentGamepad1.copy(gamepad1);
 
@@ -123,7 +129,9 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             // Guard against encoder disconnect so PID doesn't slam 100% power when flywheelVelo reads 0
             double pid = (flywheelVelo > 10.0) ? controller.calculate(flywheelVelo, target_velocity) : 0.0;
             double power = pid + feedforward;
-
+            if (currentGamepad1.x && !previousGamepad1.x){
+                idleOn = !idleOn;
+            }
            /*--------------------------------------------------
             SHOOT BUTTON (Right Trigger) vs INTAKE BUTTON (Left Trigger)
             ---------------------------------------------------*/
@@ -137,7 +145,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                 if (isFiring) {
                     gate.gateOpen();
                     intake.setPower(0.8);
-                    transfer.setPower(0.4);
+                    transfer.setPower(0.3);
                 } else {
                     gate.gateClosed();
                     intake.setPower(0.0);
@@ -147,7 +155,8 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                 // Close gate & stop flywheel whenever shoot button is not pressed
                 isFiring = false;
                 gate.gateClosed();
-                outtakemotor.setPower(0.0);
+                outtakemotor.setPower(idleOn ? 0.3 : 0.0);
+
                 controller.reset();
 
                 if (currentGamepad1.right_trigger > 0.3) {
@@ -174,6 +183,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 //                    idleOn = false;
 //                }
                 else {
+
                     intake.setPower(0.0);
                     transfer.setPower(0.0);
                 }
@@ -216,7 +226,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             telemetry.addData("Outtake Power", "%.2f", Math.max(0.0, Math.min(1.0, power)));
             telemetry.addData("Target Velocity (ticks/s)", target_velocity);
             telemetry.addData("Actual Velocity (ticks/s)", "%.1f", flywheelVelo);
-            telemetry.addData("Target / Actual (deg)", "%.1f / %.1f", turret.getTargetAngleDegrees(), turret.getTurretAngleDegrees());
+//            telemetry.addData("Target / Actual (deg)", "%.1f / %.1f", turret.getTargetAngleDegrees(), turret.getTurretAngleDegrees());
             telemetry.update();
         }
 

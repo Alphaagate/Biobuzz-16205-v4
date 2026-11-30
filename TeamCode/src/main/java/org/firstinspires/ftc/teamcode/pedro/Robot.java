@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.pedro;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.follower.Follower;
@@ -26,7 +25,6 @@ import org.firstinspires.ftc.teamcode.pedro.mechanisms.Ramp;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.ServoTurret;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.Shooter;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.Hood;
-import java.security.AlgorithmParameterGenerator;
 
 public class Robot {
     public final Intake intake;

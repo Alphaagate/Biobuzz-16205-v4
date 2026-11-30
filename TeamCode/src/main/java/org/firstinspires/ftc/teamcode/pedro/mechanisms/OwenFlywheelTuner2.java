@@ -19,23 +19,27 @@ public class OwenFlywheelTuner2 {
     private DcMotorEx outtake;
      Robot robot;
 
-    public static double P = 0.01;
-    public static double kV = 0.00041;
+    public static double P = 0.003;
+    public static double kV = 0.00048;
     public static double kS = 0.036;
 
     //1800 close 2020 far
+    public static double hoodPos = 0.5;
+    private Servo hood;
+
 
 
     double velocity;
 
     public void init(HardwareMap hwMap) {
         outtake = hwMap.get(DcMotorEx.class, "outtakemotor");
+        hood = hwMap.get(Servo.class, "hoodservo");
 
         outtake.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void shoot(double targetVelocity) {
-
+        hood.setPosition(hoodPos);
         if (targetVelocity > 0) {
 
         velocity = (outtake.getVelocity());
@@ -57,6 +61,7 @@ public class OwenFlywheelTuner2 {
 //    public double getPoseX(){return robot.follower.pose().x();}
 //    public double getPoseY(){return robot.follower.pose().y();}
 
+    public double getPower(){return outtake.getPower();}
 
 
 
