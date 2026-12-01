@@ -41,24 +41,23 @@ public class TwoTipAuto extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
     //    private final PoseFactory p = PoseFactory.degrees().mirrorX(70.75);
 //TODO: red and blue side switch, test which one is for red side and determine if you want to use control pad or make a separate opmode
-    private final Pose startPose = poseFactory.of(39, 9, 90);
+
+    private final Pose startPose = poseFactory.of(39, 9, 180);
     private final Pose pickupCornerPose = poseFactory.of(9, 9, 180);
     private final Pose shootCornerStartPose = poseFactory.of(9, 9, 180);
-    private final Pose shootCornerPose = poseFactory.of(39, 9, 180);
-    private final Pose intakeFlowerPose = poseFactory.of(13, 48, 180);
-    private final Pose intakeFlowerControl1Pose = poseFactory.of(40.1234, 52.3672, 0);
+    private final Pose shootCornerPose = poseFactory.of(48, 122, 180);
+    private final Pose shootCornerControl1Pose = poseFactory.of(21.5705, 24.1002, 0);
+    private final Pose shootCornerControl2Pose = poseFactory.of(27.243, 100.5914, 0);
+    private final Pose intakeFlowerPose = poseFactory.of(12, 48, 180);
+    private final Pose intakeFlowerControl1Pose = poseFactory.of(23.4129, 106.9907, 0);
+    private final Pose intakeFlowerControl2Pose = poseFactory.of(37.8885, 45.2052, 0);
     private final Pose shootFarStartPose = poseFactory.of(12, 48, 180);
     private final Pose shootFarPose = poseFactory.of(48, 122, 90);
     private final Pose shootFarControl1Pose = poseFactory.of(31.5437, 51.0714, 0);
     private final Pose shootFarControl2Pose = poseFactory.of(6.6204, 111.3712, 0);
     private final Pose shootFarControl3Pose = poseFactory.of(50.3263, 95.8882, 0);
     private final Pose shootFarFlowerPose = poseFactory.of(48, 129, 90);
-    private final Pose pickupLimelightPose = poseFactory.of(59.2357, 30.8386, -99.0469);
-    private final Pose pickupLimelightControl1Pose = poseFactory.of(67.4289, 82.2959, 0);
-    private final Pose pickupLimelightSegment1HeadingPose = poseFactory.of(59.2357, 30.8386, 90);
-    private final Pose shootLimelightPose = poseFactory.of(48, 129.165, -70.3221);
-    private final Pose shootLimelightControl1Pose = poseFactory.of(65.0249, 81.5582, 0);
-    private final Pose parkPose = poseFactory.of(8.6721, 103.9427, 270);
+    private final Pose parkPose = poseFactory.of(8.6721, 103.9427, 90);
 
 
 
@@ -100,19 +99,15 @@ public class TwoTipAuto extends LinearOpMode {
 
         pickupCorner = line(startPose, pickupCornerPose).constant(pickupCornerPose).with(Constants.foresightConfig.maxPathSpeed.at(0.2));
 
-        shootCorner = line(shootCornerStartPose, shootCornerPose).linear(shootCornerStartPose, shootCornerPose);
+        shootCorner = curve(shootCornerStartPose, shootCornerControl1Pose, shootCornerControl2Pose, shootCornerPose).linear(shootCornerStartPose, shootCornerPose);
 
-        intakeFlower = Paths.curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerPose).constant(intakeFlowerPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        intakeFlower = curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerControl2Pose, intakeFlowerPose).constant(intakeFlowerPose);
 
-        shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose);
 
         shootFarFlower = line(shootFarPose, shootFarFlowerPose).constant(shootFarFlowerPose);
 
-        pickupLimelight = curve(shootFarPose, pickupLimelightControl1Pose, pickupLimelightPose).heading(Interpolator.piecewise().until(0.114, Interpolator.constant(pickupLimelightSegment1HeadingPose)).until(1, Interpolator.tangent));//.with(Constants.foresightConfig.maxPathSpeed.at(0.2));
-
-        shootLimelight = Paths.curve(pickupLimelightPose, shootLimelightControl1Pose, shootLimelightPose).constant(shootLimelightPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.2));
-
-        park = line(shootLimelightPose, parkPose).constant(parkPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        park = line(shootFarFlowerPose, parkPose).constant(parkPose);//.with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
     private Command followWithActionAtDistance(
@@ -198,7 +193,7 @@ public class TwoTipAuto extends LinearOpMode {
 //                robot.hood.),
                 follow(robot.follower, shootFarFlower),
                 robot.shoot(),
-                waitMs(1000.0),
+                waitMs(1250.0),
                 robot.shootOff(),
                 parallel(
                         robot.rampup(),

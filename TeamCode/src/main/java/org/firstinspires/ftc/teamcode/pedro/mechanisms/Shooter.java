@@ -10,25 +10,26 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
  *
  * TODO: * IMPORTANT !!! HOOD SHOULD BE 7 from the top!!!!
  *
- * Flywheel controller. Uses the exact same control law as OwenFlywheelTuner2:
+ * Flywheel controller (same control law as OwenFlywheelTuner2):
  *
  *     power = P * (target - measured) + kV * target + kS
  *
- * UNITS: "rpm" in this class means the number DcMotorEx.getVelocity() reports. That is the
- * same number OwenFlywheelTuner2 printed, so "1800 close / 2020 far" are used as-is.
- * (getVelocity() is really encoder ticks per second. With a 28-tick encoder,
- * true RPM = this value * 60 / 28.)
+ * UNITS: "rpm" in this class means the number DcMotorEx.getVelocity() reports (encoder
+ * ticks per second). That is the same "Velocity (ticks/s)" column as the calibration log.
+ * (With a 28-tick encoder, true RPM = this value * 60 / 28.)
+ *
+ * GAINS come from the outtake calibration log:
+ *   kP    = 0.003   (the log shows 0.004 for the ~48 in rows; 0.003 was used for everything else)
+ *   kS    = 0.036   (the log's "kD" column. It is the static feedforward term, not a derivative.)
+ *   kV    = 0.00048 (the log's "kF" column.)
+ * Full power is reached at about (1 - kS) / kV = 2000, so MovingShotCalculator.MAX_RPM is 1950.
  */
 public class Shooter {
     private final DcMotorEx outtake;
 
-    // ----- Gains from OwenFlywheelTuner2 (P = 0.005, 0.00041, 0.036) -----
-    // In OwenFlywheelTuner2 the values 0.036 and 0.00041 were typed into kV and kS the wrong
-    // way around: kV * 1800 would be 64.8 (full power at any target). 0.00041 is the
-    // per-velocity-unit term (kV) and 0.036 is the static term (kS), which also matches
-    // OwenFlywheel.java (kV = 0.00036, kS = 0.08).
-    public static double P = 0.006;
-    public static double kV = 0.00042;
+    // ----- Gains (calibration log) -----
+    public static double P = 0.003;
+    public static double kV = 0.00048;
     public static double kS = 0.036;
 
     // "Ready to shoot" window: measured speed must stay within TOLERANCE_RPM of the target

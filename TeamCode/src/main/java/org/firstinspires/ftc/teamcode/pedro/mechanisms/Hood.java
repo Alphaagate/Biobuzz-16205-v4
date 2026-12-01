@@ -52,7 +52,7 @@ public class Hood {
         hood.setPosition(HOLD);
     }
 
-
+    public void setPosition(double p) { servoPosition = clamp(p, 0, 1); hood.setPosition(servoPosition); }
 
     public CommandBuilder holdhood() { return Commands.instant(this::hold); }
 

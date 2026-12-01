@@ -164,7 +164,7 @@ public class Robot {
     }
 
     public void updateHoodAim() {
-        hood.hold();
+        hood.setPosition(movingShot.getSolution().hoodPosition);
     }
     public double getLoopTimeMs() {
         return loopTime;
