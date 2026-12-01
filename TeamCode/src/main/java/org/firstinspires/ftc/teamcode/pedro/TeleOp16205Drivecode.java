@@ -107,7 +107,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 
             if (currentGamepad1.start && !previousGamepad1.start) {
                 //imu.resetYaw();
-                follower.setPose(new Pose(9, 9, Math.toRadians(90)));
+                follower.setPose(new Pose(6, 130, Math.toRadians(90)));
             }
 
             /*--------------------

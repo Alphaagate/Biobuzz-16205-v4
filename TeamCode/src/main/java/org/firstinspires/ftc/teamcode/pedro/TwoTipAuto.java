@@ -9,6 +9,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 //import com.pedropathing.robot.follower.Follower;
+import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.paths.Path;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.api.Paths.curve;
@@ -42,22 +43,23 @@ public class TwoTipAuto extends LinearOpMode {
     //    private final PoseFactory p = PoseFactory.degrees().mirrorX(70.75);
 //TODO: red and blue side switch, test which one is for red side and determine if you want to use control pad or make a separate opmode
 
-    private final Pose startPose = poseFactory.of(39, 9, 180);
-    private final Pose pickupCornerPose = poseFactory.of(9, 9, 180);
-    private final Pose shootCornerStartPose = poseFactory.of(9, 9, 180);
-    private final Pose shootCornerPose = poseFactory.of(48, 122, 180);
+    private final Pose startPose = poseFactory.of(39, 6, 180);
+    private final Pose pickupCornerPose = poseFactory.of(9, 6, 180);
+    private final Pose shootCornerStartPose = poseFactory.of(9, 6, 180);
+    private final Pose shootCornerPose = poseFactory.of(48, 119, 180);
     private final Pose shootCornerControl1Pose = poseFactory.of(21.5705, 24.1002, 0);
     private final Pose shootCornerControl2Pose = poseFactory.of(27.243, 100.5914, 0);
     private final Pose intakeFlowerPose = poseFactory.of(12, 48, 180);
     private final Pose intakeFlowerControl1Pose = poseFactory.of(23.4129, 106.9907, 0);
     private final Pose intakeFlowerControl2Pose = poseFactory.of(37.8885, 45.2052, 0);
+    private final Pose intakeFlowerControl3Pose = poseFactory.of(37.7667, 44.8498, 0);
     private final Pose shootFarStartPose = poseFactory.of(12, 48, 180);
-    private final Pose shootFarPose = poseFactory.of(48, 122, 90);
+    private final Pose shootFarPose = poseFactory.of(48, 119, 90);
     private final Pose shootFarControl1Pose = poseFactory.of(31.5437, 51.0714, 0);
     private final Pose shootFarControl2Pose = poseFactory.of(6.6204, 111.3712, 0);
     private final Pose shootFarControl3Pose = poseFactory.of(50.3263, 95.8882, 0);
-    private final Pose shootFarFlowerPose = poseFactory.of(48, 129, 90);
-    private final Pose parkPose = poseFactory.of(8.6721, 103.9427, 90);
+    private final Pose shootFarFlowerPose = poseFactory.of(48, 126.5, 90);
+    private final Pose parkPose = poseFactory.of(8.6721, 123, 90);
 
 
 
@@ -88,8 +90,6 @@ public class TwoTipAuto extends LinearOpMode {
     protected Path intakeFlower;
     protected Path shootFar;
     protected Path shootFarFlower;
-    protected Path pickupLimelight;
-    protected Path shootLimelight;
     protected Path park;
 
 
@@ -101,7 +101,7 @@ public class TwoTipAuto extends LinearOpMode {
 
         shootCorner = curve(shootCornerStartPose, shootCornerControl1Pose, shootCornerControl2Pose, shootCornerPose).linear(shootCornerStartPose, shootCornerPose);
 
-        intakeFlower = curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerControl2Pose, intakeFlowerPose).constant(intakeFlowerPose);
+        intakeFlower = curve(shootCornerPose, intakeFlowerControl1Pose, intakeFlowerControl2Pose, intakeFlowerControl3Pose, intakeFlowerPose).constant(intakeFlowerPose);
 
         shootFar = curve(shootFarStartPose, shootFarControl1Pose, shootFarControl2Pose, shootFarControl3Pose, shootFarPose).linear(shootFarStartPose, shootFarPose);
 
@@ -161,17 +161,30 @@ public class TwoTipAuto extends LinearOpMode {
         auto = sequential(
                 robot.gateopen(),
                 robot.rampup(),
+                Commands.instant(
+                        robot.shooter::enableMovingShotTarget
+                ),
                 robot.shoot(),
                 robot.shootOff(),
+                Commands.instant(
+                        robot.shooter::idleSpin
+                ),
                 parallel(
+                        // race(waitMs(2000), follow(robot.follower, pickupCorner)),
                         follow(robot.follower, pickupCorner),
                         robot.intake()
                 ),
+                waitMs(500),
                 robot.stopIntake(),
                 follow(robot.follower, shootCorner),
+                Commands.instant(
+                        robot.shooter::enableMovingShotTarget
+                ),
                 robot.shoot(),
                 robot.shootOff(),
-
+                Commands.instant(
+                        robot.shooter::idleSpin
+                ),
                 parallel(
                         robot.stopIntake(),
                         robot.rampdown()
@@ -186,25 +199,22 @@ public class TwoTipAuto extends LinearOpMode {
                 parallel(
                         follow(robot.follower, shootFar)
                 ),
+                Commands.instant(
+                        robot.shooter::enableMovingShotTarget
+                ),
                 robot.shoot(),
                 waitMs(1000.0),
                 robot.shootOff(),
-                robot.intake(),
-//                robot.hood.),
+                Commands.instant(
+                        robot.shooter::idleSpin
+                ),
                 follow(robot.follower, shootFarFlower),
+                Commands.instant(
+                        robot.shooter::enableMovingShotTarget
+                ),
                 robot.shoot(),
                 waitMs(1250.0),
                 robot.shootOff(),
-                parallel(
-                        robot.rampup(),
-                        follow(robot.follower, pickupLimelight),
-                        robot.intake()
-                ),
-                robot.stopIntake(),
-                follow(robot.follower, shootLimelight),
-                robot.shoot(),
-                robot.shootOff(),
-                robot.rampdown(),
                 follow(robot.follower, park));
 
 
@@ -212,7 +222,9 @@ public class TwoTipAuto extends LinearOpMode {
         telemetry.update();
 
         waitForStart();
+        if (isStopRequested()) return;
 
+        robot.shooter.idleSpin();
         schedule(auto);
         while (opModeIsActive()) {
             robot.follower.update();

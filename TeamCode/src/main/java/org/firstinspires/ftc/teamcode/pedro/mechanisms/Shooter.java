@@ -6,39 +6,26 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-/**
- *
- * TODO: * IMPORTANT !!! HOOD SHOULD BE 7 from the top!!!!
- *
- * Flywheel controller (same control law as OwenFlywheelTuner2):
- *
- *     power = P * (target - measured) + kV * target + kS
- *
- * UNITS: "rpm" in this class means the number DcMotorEx.getVelocity() reports (encoder
- * ticks per second). That is the same "Velocity (ticks/s)" column as the calibration log.
- * (With a 28-tick encoder, true RPM = this value * 60 / 28.)
- *
- * GAINS come from the outtake calibration log:
- *   kP    = 0.003   (the log shows 0.004 for the ~48 in rows; 0.003 was used for everything else)
- *   kS    = 0.036   (the log's "kD" column. It is the static feedforward term, not a derivative.)
- *   kV    = 0.00048 (the log's "kF" column.)
- * Full power is reached at about (1 - kS) / kV = 2000, so MovingShotCalculator.MAX_RPM is 1950.
- */
+
+
+
 public class Shooter {
     private final DcMotorEx outtake;
 
     // ----- Gains (calibration log) -----
-    public static double P = 0.003;
-    public static double kV = 0.00048;
-    public static double kS = 0.036;
+    public static double P = 0.006;
+    public static double kV = 0.00044;
+    public static double kS = 0.04;
 
     // "Ready to shoot" window: measured speed must stay within TOLERANCE_RPM of the target
     // for STABLE_SECONDS before atTarget() returns true.
     public static double TOLERANCE_RPM = 50.0;
     public static double STABLE_SECONDS = 0.15;
-
+    public static double IDLE_SPIN_TPS = 1000;
+    private boolean movingShotTargetEnabled = false;
     private double targetRpm = 0.0;
     private double velocityRpm = 0.0;
+
 
     // MovingShotCalculator can update the target while the flywheel is disabled.
     private boolean activated = false;
@@ -140,6 +127,18 @@ public class Shooter {
 
     public void setVelocity(double velocity) {
         outtake.setVelocity(velocity);
+    }
+    public void idleSpin() {
+        movingShotTargetEnabled = false;
+        setTargetRpm(IDLE_SPIN_TPS);
+    }
+
+    public void enableMovingShotTarget() {
+        movingShotTargetEnabled = true;
+    }
+
+    public boolean isMovingShotTargetEnabled() {
+        return movingShotTargetEnabled;
     }
 
     // Enables the flywheel without choosing a speed.

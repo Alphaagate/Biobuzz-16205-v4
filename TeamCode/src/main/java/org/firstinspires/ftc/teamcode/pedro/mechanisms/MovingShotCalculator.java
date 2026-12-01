@@ -35,15 +35,13 @@ public class MovingShotCalculator {
     public static double TARGET_ENTRY_ANGLE_DEGREES = -45.0;
     public static double GRAVITY_IN_PER_SEC_SQUARED = 386.09;
 
-    // ----- Calibration table (from the outtake calibration log) -----
-    // Distance = turret pivot to goal. Rows are the averages of the logged shots at each spot.
-    // The 46.78 / 48.13 rpm values are pooled (1540 vs 1520 was within shot-to-shot noise) so the
-    // speed never dips as distance grows.
-    // TO EXTEND: add a row to ALL THREE arrays, keeping distances in ascending order.
-    public static final double[] CAL_DIST_IN = {22.34, 39.44, 46.78, 48.13, 63.40};
-    public static final double[] CAL_RPM     = {1388,  1500,  1525,  1525,  1570};
-    public static final double[] CAL_HOOD    = {0.32,  0.35,  0.38,  0.42,  0.60};
+// ----- Quartic calibration equations -----
 
+    // Valid calibration range (inches)
+    public static final double CAL_MIN_DISTANCE_IN = 20.0;
+    public static final double CAL_MAX_DISTANCE_IN = 66.1;
+
+// Quartic equations are fitted to the measured shooting data.
     // ----- Moving-shot tuning -----
     /**
      * 1.0 = full velocity lead. 0.0 = turns the lead off completely (static shot).
@@ -89,7 +87,9 @@ public class MovingShotCalculator {
         }
 
         turret.aimAtFieldAngle(pose, solution.turretFieldAngle, solution.distanceToGoal);
-        if (APPLY_SHOOTER_SPEED) {
+        if (APPLY_SHOOTER_SPEED
+                && shooter.isMovingShotTargetEnabled()) {
+
             shooter.setTargetRpm(solution.flywheelRpm);
         }
     }
@@ -98,59 +98,82 @@ public class MovingShotCalculator {
     // Calibration lookups
     // --------------------------------------------------
 
+
+    // --------------------------------------------------
+    // Quartic Calibration Equations
+    // --------------------------------------------------
+
     /**
-     * Standstill flywheel speed for a distance to the goal.
-     * Inside the table: straight-line interpolation between logged points.
-     * Outside the table: the last logged speed scaled by the physics launch-speed ratio
-     * (the physics shape matches the logged data to within about 3%).
+     * Calculates flywheel velocity using the quartic RPM equation.
+     *
+     * Input: distance in inches.
+     * Output: motor encoder ticks per second.
+     *
+     * Valid calibration range: 20 - 66.1 inches.
      */
     public static double rpmForDistance(double distanceInches) {
-        int last = CAL_DIST_IN.length - 1;
 
-        if (distanceInches <= CAL_DIST_IN[0]) {
-            return extrapolateRpm(0, distanceInches);
-        }
-        if (distanceInches >= CAL_DIST_IN[last]) {
-            return extrapolateRpm(last, distanceInches);
-        }
-        return interpolate(CAL_DIST_IN, CAL_RPM, distanceInches);
+        // Prevent unrealistic polynomial extrapolation
+        double x = clamp(
+                distanceInches,
+                CAL_MIN_DISTANCE_IN,
+                CAL_MAX_DISTANCE_IN
+        );
+
+        // y2 = 0.000104116x^4
+        //    - 0.014866x^3
+        //    + 0.646207x^2
+        //    - 4.04335x
+        //    + 1279.89588
+
+        return ((((0.000104116 * x - 0.014866) * x
+                + 0.646207) * x
+                - 4.04335) * x
+                + 1279.89588);
     }
 
-    /** Hood servo position for a distance. Holds the end values outside the table. */
+
+    /**
+     * Calculates hood servo position using the quartic hood equation.
+     *
+     * Input: distance in inches.
+     * Output: servo position (0.0 - 1.0).
+     *
+     * Valid calibration range: 20 - 66.1 inches.
+     */
     public static double hoodForDistance(double distanceInches) {
-        int last = CAL_DIST_IN.length - 1;
 
-        if (distanceInches <= CAL_DIST_IN[0]) {
-            return CAL_HOOD[0];
-        }
-        if (distanceInches >= CAL_DIST_IN[last]) {
-            return CAL_HOOD[last];
-        }
-        return interpolate(CAL_DIST_IN, CAL_HOOD, distanceInches);
+        // Prevent unrealistic polynomial extrapolation
+        double x = clamp(
+                distanceInches,
+                CAL_MIN_DISTANCE_IN,
+                CAL_MAX_DISTANCE_IN
+        );
+
+        // y1 = -0.00000103838x^4
+        //    + 0.00017926x^3
+        //    - 0.0110915x^2
+        //    + 0.296519x
+        //    - 2.57732
+
+        double hoodPosition =
+                ((((-0.00000103838 * x + 0.00017926) * x
+                        - 0.0110915) * x
+                        + 0.296519) * x
+                        - 2.57732);
+
+        return clamp(hoodPosition, 0.0, 1.0);
     }
 
+
+    /**
+     * Returns true when the distance is within the measured calibration range.
+     */
     public static boolean isInsideCalibratedRange(double distanceInches) {
-        return distanceInches >= CAL_DIST_IN[0]
-                && distanceInches <= CAL_DIST_IN[CAL_DIST_IN.length - 1];
-    }
 
-    private static double extrapolateRpm(int anchor, double distanceInches) {
-        Ballistics at = ballistics(distanceInches);
-        Ballistics anchorShot = ballistics(CAL_DIST_IN[anchor]);
-        if (!at.valid || !anchorShot.valid) {
-            return CAL_RPM[anchor];
-        }
-        return CAL_RPM[anchor] * at.speed / anchorShot.speed;
-    }
-
-    private static double interpolate(double[] xs, double[] ys, double x) {
-        for (int i = 1; i < xs.length; i++) {
-            if (x <= xs[i]) {
-                double fraction = (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
-                return ys[i - 1] + fraction * (ys[i] - ys[i - 1]);
-            }
-        }
-        return ys[ys.length - 1];
+        return isFinite(distanceInches)
+                && distanceInches >= CAL_MIN_DISTANCE_IN
+                && distanceInches <= CAL_MAX_DISTANCE_IN;
     }
 
     // --------------------------------------------------
