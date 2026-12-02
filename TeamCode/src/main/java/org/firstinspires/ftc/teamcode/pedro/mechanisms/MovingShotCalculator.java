@@ -87,9 +87,7 @@ public class MovingShotCalculator {
         }
 
         turret.aimAtFieldAngle(pose, solution.turretFieldAngle, solution.distanceToGoal);
-        if (APPLY_SHOOTER_SPEED
-                && shooter.isMovingShotTargetEnabled()) {
-
+        if (APPLY_SHOOTER_SPEED && shooter.isMovingShotTargetEnabled()) {
             shooter.setTargetRpm(solution.flywheelRpm);
         }
     }

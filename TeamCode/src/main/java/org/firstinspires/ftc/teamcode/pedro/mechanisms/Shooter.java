@@ -21,7 +21,7 @@ public class Shooter {
     // for STABLE_SECONDS before atTarget() returns true.
     public static double TOLERANCE_RPM = 50.0;
     public static double STABLE_SECONDS = 0.15;
-    public static double IDLE_SPIN_TPS = 1000;
+    public static double IDLE_SPIN_TPS = 1200.0;
     private boolean movingShotTargetEnabled = false;
     private double targetRpm = 0.0;
     private double velocityRpm = 0.0;
@@ -130,6 +130,7 @@ public class Shooter {
     }
     public void idleSpin() {
         movingShotTargetEnabled = false;
+        activated = true;            // <-- this was missing
         setTargetRpm(IDLE_SPIN_TPS);
     }
 
@@ -149,6 +150,7 @@ public class Shooter {
 
     public void off() {
         activated = false;
+        movingShotTargetEnabled = false;   // add this too
         targetRpm = 0.0;
         inTolSince = -1.0;
         outtake.setPower(0.0);

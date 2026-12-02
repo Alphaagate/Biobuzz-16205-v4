@@ -1,7 +1,8 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import com.arcrobotics.ftclib.controller.PIDController;
+import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -12,42 +13,32 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.Gate;
+import org.firstinspires.ftc.teamcode.pedro.mechanisms.MovingShotCalculator;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.ServoTurret;
+import org.firstinspires.ftc.teamcode.pedro.mechanisms.Shooter;
 
-@TeleOp(name = "AustinTele")
+@TeleOp(name = "Austin Tele")
 public class TeleOp16205Drivecode extends LinearOpMode {
 
-    private Follower follower;
-    private ServoTurret turret;
-    private Gate gate;
-    private static final double HIVE_X = 60.0;
-    private static final double HIVE_Y = 60.0;
-    private static final double SLOPE_A = 73.68;
-    private static final double INTERCEPT_B = 1475.55;
-
-    public static double p = 0.015, i = 0.0, d = 0.0;
-    public static double f = 0.00041;
     private boolean rampUp = false;
-    private boolean lastA = false;
 
-    private boolean idleOn = false;
-    private PIDController controller = new PIDController(p, i, d);
+    // Hood clamp limits
+    private static final double MIN_HOOD_POS = 0.0;
+    private static final double MAX_HOOD_POS = 1.0;
 
-    private static int target_velocity = 1500;
+    // Manual D-pad trim offsets
     private int velocityOffset = 0;
-    final int MAX_VELOCITY = 2200;
     final int INCREMENT = 20;
+    private double hoodOffset = 0.0;
+    private double targetHood = 0.46;
 
-    private DcMotorEx intake, transfer, frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive, outtakemotor;
-    private Servo hoodservo, rampservo;
-    private double hoodposition = 0.5;
+    private DcMotorEx frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive;
     private boolean isFiring = false;
     private IMU imu;
 
     @Override
     public void runOpMode() {
         Robot robot;
-
         Gamepad currentGamepad1 = new Gamepad();
         Gamepad previousGamepad1 = new Gamepad();
 
@@ -56,184 +47,169 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         backLeftDrive = hardwareMap.get(DcMotorEx.class, "bL");
         backRightDrive = hardwareMap.get(DcMotorEx.class, "bR");
 
-        outtakemotor = hardwareMap.get(DcMotorEx.class, "outtakemotor");
-        intake = hardwareMap.get(DcMotorEx.class, "intake");
-        transfer = hardwareMap.get(DcMotorEx.class, "transfer");
-        hoodservo = hardwareMap.get(Servo.class, "hoodservo");
-        rampservo = hardwareMap.get(Servo.class, "ramp");
-
-        hoodposition = 0.5;
-        hoodservo.setPosition(hoodposition);
-        rampservo.setPosition(0);
-
-        imu = hardwareMap.get(IMU.class, "imu");
-        IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.FORWARD));
-        imu.initialize(parameters);
 
         frontLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
         backLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
         frontRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
         backRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
 
-        follower = Constants.create(hardwareMap);
-        follower.setPose(OpModeStorage.autonomousEndPose);
-        telemetry.addData("Status", "Initialized");
-        telemetry.update();
-
-        double botHeading, rotX, rotY, x, y, rx;
-
-
-        gate = new Gate(hardwareMap);
+        // Initialize mechanisms with robot instead of importing each mechanism individually
         robot = new Robot(hardwareMap, false);
         robot.follower.setPose(OpModeStorage.autonomousEndPose);
         robot.follower.update();
         robot.turret.setAngleOffsetDeg(OpModeStorage.turretEndAngleDeg);
 
+        telemetry.addData("Status", "Initialized");
+        telemetry.update();
 
+//useing pedropathing for drive
         waitForStart();
 
         while (opModeIsActive()) {
+
+            previousGamepad1.copy(currentGamepad1);
+            currentGamepad1.copy(gamepad1);
+            //changed the pos
             if (robot.follower.pose().y() >= 70.0) {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 96.0;
+                ServoTurret.GOAL_Y = 92.0;
             } else {
                 ServoTurret.GOAL_X = 60.0;
                 ServoTurret.GOAL_Y = 48.0;
             }
-            previousGamepad1.copy(currentGamepad1);
-            currentGamepad1.copy(gamepad1);
 
-            if (currentGamepad1.start && !previousGamepad1.start) {
-                //imu.resetYaw();
-                follower.setPose(new Pose(6, 130, Math.toRadians(90)));
+            if (currentGamepad1.left_stick_button && !previousGamepad1.left_stick_button) {
+                robot.follower.setPose(new Pose(6, 130, Math.toRadians(90)));  // Dec 1, 2026
+            }
+            else if (currentGamepad1.right_stick_button && !previousGamepad1.right_stick_button) {
+                robot.follower.setPose(new Pose(6, 6, Math.toRadians(90)));  // Dec 1, 2026
+            }
+            else if (currentGamepad1.x && !previousGamepad1.x) {
+                robot.follower.setPose(new Pose(36, 134, Math.toRadians(90)));  // Dec 1, 2026
+            }
+            else if (currentGamepad1.b && !previousGamepad1.b) {
+                robot.follower.setPose(new Pose(9, 60, Math.toRadians(90)));  // Dec 1, 2026
             }
 
-            /*--------------------
-            OUTTAKE MOTOR CODE
-            ---------------------*/
-            follower.update();
-            robot.turret.update(follower);
 
-            double robotX = follower.pose().x();
-            double robotY = follower.pose().y();
-            double distanceInches = Math.hypot(robotX - HIVE_X, robotY - HIVE_Y);
-            double distanceFeet = distanceInches / 12.0;
-            int autoVelocity = (int) Math.round(SLOPE_A * distanceFeet + INTERCEPT_B);
-            target_velocity = Math.max(0, Math.min(MAX_VELOCITY, autoVelocity + velocityOffset));
-
-            controller.setPID(p, i, d);
-            double flywheelVelo = outtakemotor.getVelocity();
-            double feedforward = f * target_velocity;
-            // Guard against encoder disconnect so PID doesn't slam 100% power when flywheelVelo reads 0
-            double pid = (flywheelVelo > 10.0) ? controller.calculate(flywheelVelo, target_velocity) : 0.0;
-            double power = pid + feedforward;
-            if (currentGamepad1.x && !previousGamepad1.x){
-                idleOn = !idleOn;
-            }
-           /*--------------------------------------------------
-            SHOOT BUTTON (Right Trigger) vs INTAKE BUTTON (Left Trigger)
+            /*--------------------------------------------------
+            LOCALIZATION & MOVING SHOT CALCULATOR
             ---------------------------------------------------*/
+            robot.follower.update();
 
-            if (currentGamepad1.left_trigger > 0.3) {
-                outtakemotor.setPower(Math.max(0.0, Math.min(1.0, power)));
-                // Open gate, spin up flywheel, and feed with both intake & transfer
-                if (flywheelVelo >= target_velocity - 100) {
-                    isFiring = true;
-                }
-                if (isFiring) {
-                    gate.gateOpen();
-                    intake.setPower(0.8);
-                    transfer.setPower(0.3);
-                } else {
-                    gate.gateClosed();
-                    intake.setPower(0.0);
-                    transfer.setPower(0.0);
-                }
+            // Aims turret (with velocity lead) and computes quartic flywheel RPM & hood position
+            robot.updateMovingShot();
+
+            /*--------------------------------------------------
+            RAMP TOGGLE (A Button)
+            ---------------------------------------------------*/
+            if (currentGamepad1.a && !previousGamepad1.a) {
+                rampUp = !rampUp;
+            }
+            if (rampUp) {
+                robot.ramp.rampUp();
             } else {
-                // Close gate & stop flywheel whenever shoot button is not pressed
-                isFiring = false;
-                gate.gateClosed();
-                outtakemotor.setPower(idleOn ? 0.3 : 0.0);
+                robot.ramp.rampDown();
+            }
 
-                controller.reset();
-
-                if (currentGamepad1.right_trigger > 0.3) {
-                    // Intake only + slow transfer (0.1)
-                    intake.setPower(0.8);
-                    transfer.setPower(0.8);
-                } else if (currentGamepad1.right_bumper) {
-                    // Reverse/unjam intake
-                    transfer.setPower(-0.4);
-                    intake.setPower(-0.8);
-                } else if (gamepad1.a) {
-                    rampservo.setPosition(0);    // Move servo to UP position
+            /*--------------------------------------------------
+            INTAKE (Right Bumper) & SHOOTER (Left Bumper)
+            ---------------------------------------------------*/
+            if (currentGamepad1.right_bumper) {
+                if (currentGamepad1.left_bumper) {
+                    // Both bumpers: spin shooter, open gate, and feed
+                    isFiring = true;
+                    robot.shooter.enableMovingShotTarget(); // Dec 1, 2026
+                    robot.shooter.on(); // Dec 1, 2026
+                    robot.intake.intakeTeleShoot();
+                    robot.gate.gateOpen();
+                } else {
+                    // Right bumper only: intake only
+                    isFiring = false;
+                    robot.shooter.off(); // Dec 1, 2026
+                    robot.intake.intakeTele();
+                    robot.gate.gateClosed();
                 }
-                else if (gamepad1.b) {
-                    rampservo.setPosition(0.8);
-                }//rampup is command builder so the commands dont doanything in teleop
-//                else if (currentGamepad1.x && !previousGamepad1.x) {
-//                    idleOn = !idleOn;
-//                    robot.shooter.setPower(0.3);
-//                }
-
-                //                if (gamepad1.y) {
-//                    robot.shooter.setPower(0);
-//                    idleOn = false;
-//                }
-                else {
-
-                    intake.setPower(0.0);
-                    transfer.setPower(0.0);
+            }//added spitout
+            else if (gamepad1.left_trigger > 0.1){
+                isFiring = false;
+                robot.intake.spitoutTele();
+            }
+            else {
+                if (currentGamepad1.left_bumper) {
+                    // Left bumper only: spin up shooter & open gate
+                    isFiring = true;
+                    robot.shooter.enableMovingShotTarget();// Dec 1, 2026
+                    robot.shooter.on();// Dec 1, 2026
+                    robot.intake.stopTele();
+                    robot.gate.gateOpen();
+                } else {
+                    // Neither bumper: stop everything
+                    isFiring = false;
+                    robot.gate.gateClosed();
+                    robot.intake.stopTele();
+                    robot.shooter.off(); // Dec 1, 20   26
                 }
             }
 
-
-
-
-            // D-pad velocity trim for outtake motor
+            /*--------------------------------------------------
+            D-PAD TRIMS & SHOOTER / HOOD APPLICATION
+            ---------------------------------------------------*/
             if (currentGamepad1.dpad_up && !previousGamepad1.dpad_up) {
                 velocityOffset += INCREMENT;
             } else if (currentGamepad1.dpad_down && !previousGamepad1.dpad_down) {
                 velocityOffset -= INCREMENT;
             }
 
-            // Hood servo control
             if (currentGamepad1.dpad_right && !previousGamepad1.dpad_right) {
-                robot.turret.adjustTrim(-5.0);
+                hoodOffset += 0.03;
             } else if (currentGamepad1.dpad_left && !previousGamepad1.dpad_left) {
-                robot.turret.adjustTrim(5.0);
+                hoodOffset -= 0.03;
             }
 
-            hoodservo.setPosition(hoodposition);
+            // Apply manual velocity offset on top of MovingShotCalculator's target
+            if (isFiring && robot.movingShot.getSolution().valid) {
+                double adjustedRpm = Math.max(MovingShotCalculator.MIN_RPM,
+                        Math.min(MovingShotCalculator.MAX_RPM, robot.movingShot.getSolution().flywheelRpm + velocityOffset));
+                robot.shooter.setTargetRpm(adjustedRpm);
+            } // Dec 1, 2026
 
-            // Field-centric Mecanum drive
-            y = -gamepad1.left_stick_y;     // forward/back
-            x = gamepad1.left_stick_x;      // strafe
-            rx = gamepad1.right_stick_x * 0.8;  // rotation
-            //botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
-            botHeading = follower.pose().heading();
-            rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
-            rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
-            rotX *= 1.11;
+            // Run Shooter P+F controller once per loop
+            robot.shooter.periodic(); // Dec 1, 2026
 
-            moveRobot(rotY, rotX, rx);
+            // Update hood position from MovingShotCalculator when not actively firing
+            if (!isFiring && robot.movingShot.getSolution().valid) {
+                targetHood = Math.max(MIN_HOOD_POS, Math.min(MAX_HOOD_POS, robot.movingShot.getSolution().hoodPosition + hoodOffset));
+                robot.hood.setPosition(targetHood);
+            } // Dec 1, 2026
 
-            telemetry.addData("Pose (X, Y)", "%.1f, %.1f", robotX, robotY);
-            telemetry.addData("Distance to Hive (ft)", "%.2f", distanceFeet);
-            telemetry.addData("Hood Position", "%.2f", hoodposition);
-            telemetry.addData("Outtake Power", "%.2f", Math.max(0.0, Math.min(1.0, power)));
-            telemetry.addData("Target Velocity (ticks/s)", target_velocity);
-            telemetry.addData("Actual Velocity (ticks/s)", "%.1f", flywheelVelo);
-//            telemetry.addData("Target / Actual (deg)", "%.1f / %.1f", turret.getTargetAngleDegrees(), turret.getTurretAngleDegrees());
+            /*--------------------------------------------------
+            FIELD-CENTRIC MECANUM DRIVE WITH PEDROPATHING
+            ---------------------------------------------------*/
+            DrivePowers powers = ManualDrive.fieldCentric(
+                    -gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x,
+                    -gamepad1.right_stick_x,
+                    robot.follower.pose().heading()
+            );
+            robot.follower.manual(powers);
+
+            /*--------------------------------------------------
+            TELEMETRY
+            ---------------------------------------------------*/
+            telemetry.addData("Pose (X, Y)", "%.1f, %.1f", robot.follower.pose().x(), robot.follower.pose().y());
+            telemetry.addData("Dist Real / Eff (in)", "%.1f / %.1f", robot.movingShot.getSolution().distanceToGoal, robot.movingShot.getSolution().effectiveDistance);
+            telemetry.addData("Ramp Up", rampUp);
+            telemetry.addData("Hood Position", "%.3f", targetHood);
+            telemetry.addData("Flywheel Target / Actual", "%.0f / %.0f", robot.shooter.getTargetRpm(), robot.shooter.getVelocityRpm());
+            telemetry.addData("Shooter Ready", robot.shooter.atTarget());
+            telemetry.addData("Turret Target / Actual (deg)", "%.1f / %.1f", robot.turret.getTargetAngleDegrees(), robot.turret.getTurretAngleDegrees());
             telemetry.update();
         }
 
         // Stop all motors cleanly on OpMode stop
-        outtakemotor.setPower(0);
-        intake.setPower(0);
-        transfer.setPower(0);
+        robot.shooter.off();
+        robot.intake.stopTele();
         frontLeftDrive.setPower(0);
         frontRightDrive.setPower(0);
         backLeftDrive.setPower(0);
@@ -241,26 +217,4 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         robot.turret.stop();
     }
 
-    public void moveRobot(double x, double y, double yaw) {
-        double frontLeftPower    =  x + y + yaw;
-        double frontRightPower   =  x - y - yaw;
-        double backLeftPower     =  x - y + yaw;
-        double backRightPower    =  x + y - yaw;
-
-        double max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
-        max = Math.max(max, Math.abs(backLeftPower));
-        max = Math.max(max, Math.abs(backRightPower));
-
-        if (max > 1.0) {
-            frontLeftPower /= max;
-            frontRightPower /= max;
-            backLeftPower /= max;
-            backRightPower /= max;
-        }
-
-        frontLeftDrive.setPower(frontLeftPower);
-        frontRightDrive.setPower(frontRightPower);
-        backLeftDrive.setPower(backLeftPower);
-        backRightDrive.setPower(backRightPower);
-    }
 }
