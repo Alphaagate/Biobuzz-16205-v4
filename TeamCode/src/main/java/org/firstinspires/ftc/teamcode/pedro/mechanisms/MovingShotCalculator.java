@@ -47,7 +47,7 @@ public class MovingShotCalculator {
      * 1.0 = full velocity lead. 0.0 = turns the lead off completely (static shot).
      * Tune while strafing past the goal: shots landing behind the goal -> raise it, ahead -> lower it.
      */
-    public static double LEAD_GAIN = 1.0;
+    public static double LEAD_GAIN = 0;
 
     /** Extra seconds between "decided to shoot" and the ball leaving (feed delay). Tune on the field. */
     public static double LATENCY_SEC = 0.0;

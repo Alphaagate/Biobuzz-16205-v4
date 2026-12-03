@@ -59,7 +59,7 @@ public class TwoTipAuto extends LinearOpMode {
     private final Pose shootFarControl2Pose = poseFactory.of(6.6204, 111.3712, 0);
     private final Pose shootFarControl3Pose = poseFactory.of(50.3263, 95.8882, 0);
     private final Pose shootFarFlowerPose = poseFactory.of(46, 126.5, 90);
-    private final Pose parkPose = poseFactory.of(8.6721, 123, 90);
+    private final Pose parkPose = poseFactory.of(11, 123, 90);
 
 
 
@@ -233,10 +233,10 @@ public class TwoTipAuto extends LinearOpMode {
 
             if (robot.follower.pose().y() >= 70.0) {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 92.0;
+                ServoTurret.GOAL_Y = 80.0;
             } else {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 48.0;
+                ServoTurret.GOAL_Y = 60.0;
             }
 // Calculates moving-shot compensation,
 // commands turret angle, and updates flywheel power.

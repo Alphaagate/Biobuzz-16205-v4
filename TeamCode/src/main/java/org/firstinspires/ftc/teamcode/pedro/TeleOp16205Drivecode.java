@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -35,6 +36,10 @@ public class TeleOp16205Drivecode extends LinearOpMode {
     private DcMotorEx frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive;
     private boolean isFiring = false;
     private IMU imu;
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose parkPose = poseFactory.of(11, 123, 90);
+
 
     @Override
     public void runOpMode() {
@@ -55,7 +60,8 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 
         // Initialize mechanisms with robot instead of importing each mechanism individually
         robot = new Robot(hardwareMap, false);
-        robot.follower.setPose(OpModeStorage.autonomousEndPose);
+//        robot.follower.setPose(OpModeStorage.autonomousEndPose);
+        robot.follower.setPose(parkPose);
         robot.follower.update();
         robot.turret.setAngleOffsetDeg(OpModeStorage.turretEndAngleDeg);
 
@@ -72,10 +78,10 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             //changed the pos
             if (robot.follower.pose().y() >= 70.0) {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 92.0;
+                ServoTurret.GOAL_Y = 80.0;
             } else {
                 ServoTurret.GOAL_X = 60.0;
-                ServoTurret.GOAL_Y = 48.0;
+                ServoTurret.GOAL_Y = 60.0;
             }
 
             if (currentGamepad1.left_stick_button && !previousGamepad1.left_stick_button) {
@@ -162,9 +168,13 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             }
 
             if (currentGamepad1.dpad_right && !previousGamepad1.dpad_right) {
-                hoodOffset += 0.03;
+//                hoodOffset += 0.03;
+                robot.turret.adjustTrim(-3.0);
+
             } else if (currentGamepad1.dpad_left && !previousGamepad1.dpad_left) {
-                hoodOffset -= 0.03;
+//                hoodOffset -= 0.03;
+                robot.turret.adjustTrim(3.0);
+
             }
 
             // Apply manual velocity offset on top of MovingShotCalculator's target
@@ -178,7 +188,7 @@ public class TeleOp16205Drivecode extends LinearOpMode {
             robot.shooter.periodic(); // Dec 1, 2026
 
             // Update hood position from MovingShotCalculator when not actively firing
-            if (!isFiring && robot.movingShot.getSolution().valid) {
+            if (robot.movingShot.getSolution().valid) {
                 targetHood = Math.max(MIN_HOOD_POS, Math.min(MAX_HOOD_POS, robot.movingShot.getSolution().hoodPosition + hoodOffset));
                 robot.hood.setPosition(targetHood);
             } // Dec 1, 2026
