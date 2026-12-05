@@ -20,7 +20,7 @@ public class ServoTurret {
     // =========================================
 
     public static double GOAL_X = 60.0;
-    public static double GOAL_Y = 48.0;
+    public static double GOAL_Y = 60.0;
 
 
 

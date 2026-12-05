@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.pedro.mechanisms.Shooter;
 public class TeleOp16205Drivecode extends LinearOpMode {
 
     private boolean rampUp = false;
+    private boolean feedLatched = false;
 
     // Hood clamp limits
     private static final double MIN_HOOD_POS = 0.0;
@@ -46,28 +47,24 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         Robot robot;
         Gamepad currentGamepad1 = new Gamepad();
         Gamepad previousGamepad1 = new Gamepad();
-
-        frontLeftDrive = hardwareMap.get(DcMotorEx.class, "fL");
-        frontRightDrive = hardwareMap.get(DcMotorEx.class, "fR");
-        backLeftDrive = hardwareMap.get(DcMotorEx.class, "bL");
-        backRightDrive = hardwareMap.get(DcMotorEx.class, "bR");
-
-
-        frontLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
-        backLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
-        frontRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
-        backRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
-
+        Gamepad currentGamepad2 = new Gamepad();
+        Gamepad previousGamepad2 = new Gamepad();
         // Initialize mechanisms with robot instead of importing each mechanism individually
         robot = new Robot(hardwareMap, false);
-//        robot.follower.setPose(OpModeStorage.autonomousEndPose);
-        robot.follower.setPose(parkPose);
-        robot.follower.update();
         robot.turret.setAngleOffsetDeg(OpModeStorage.turretEndAngleDeg);
 
-        telemetry.addData("Status", "Initialized");
-        telemetry.update();
+        Pose startPose = OpModeStorage.autonomousEndPose;
 
+// Init loop: confirm or override the starting pose before pressing play
+        while (!isStarted() && !isStopRequested()) {
+            robot.follower.setPose(startPose);
+            robot.follower.update();
+
+            telemetry.addLine("X / Y / B = preset pose, A = auto end pose");
+            telemetry.addData("Start pose", "%.1f, %.1f, %.0f deg",
+                    startPose.x(), startPose.y(), Math.toDegrees(startPose.heading()));
+            telemetry.update();
+        }
 //useing pedropathing for drive
         waitForStart();
 
@@ -75,6 +72,8 @@ public class TeleOp16205Drivecode extends LinearOpMode {
 
             previousGamepad1.copy(currentGamepad1);
             currentGamepad1.copy(gamepad1);
+            previousGamepad2.copy(currentGamepad2);
+            currentGamepad2.copy(gamepad2);
             //changed the pos
             if (robot.follower.pose().y() >= 70.0) {
                 ServoTurret.GOAL_X = 60.0;
@@ -84,17 +83,14 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                 ServoTurret.GOAL_Y = 60.0;
             }
 
-            if (currentGamepad1.left_stick_button && !previousGamepad1.left_stick_button) {
-                robot.follower.setPose(new Pose(6, 130, Math.toRadians(90)));  // Dec 1, 2026
-            }
-            else if (currentGamepad1.right_stick_button && !previousGamepad1.right_stick_button) {
-                robot.follower.setPose(new Pose(6, 6, Math.toRadians(90)));  // Dec 1, 2026
-            }
-            else if (currentGamepad1.x && !previousGamepad1.x) {
-                robot.follower.setPose(new Pose(36, 134, Math.toRadians(90)));  // Dec 1, 2026
-            }
-            else if (currentGamepad1.b && !previousGamepad1.b) {
-                robot.follower.setPose(new Pose(9, 60, Math.toRadians(90)));  // Dec 1, 2026
+            if (currentGamepad1.start && !previousGamepad1.start) {
+                robot.follower.setPose(new Pose(84.5, 8, Math.toRadians(90)));      // start
+            } else if (currentGamepad1.x && !previousGamepad1.x) {
+                robot.follower.setPose(new Pose(6.8, 8, Math.toRadians(0)));       // X
+            } else if (currentGamepad1.y && !previousGamepad1.y) {
+                robot.follower.setPose(new Pose(8, 134.2, Math.toRadians(0)));    // Y
+            } else if (currentGamepad1.b && !previousGamepad1.b) {
+                robot.follower.setPose(new Pose(7.3, 55.4, Math.toRadians(270)));     // B
             }
 
 
@@ -118,35 +114,49 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                 robot.ramp.rampDown();
             }
 
-            /*--------------------------------------------------
-            INTAKE (Right Bumper) & SHOOTER (Left Bumper)
-            ---------------------------------------------------*/
+           /*--------------------------------------------------
+INTAKE (Right Bumper) & SHOOTER (Left Bumper)
+---------------------------------------------------*/
+// Latch clears as soon as the left bumper is released
+            if (!currentGamepad1.left_bumper) {
+                feedLatched = false;
+            }
+
             if (currentGamepad1.right_bumper) {
                 if (currentGamepad1.left_bumper) {
-                    // Both bumpers: spin shooter, open gate, and feed
+                    // Both bumpers: spin shooter, open gate, feed once the flywheel is ready
                     isFiring = true;
-                    robot.shooter.enableMovingShotTarget(); // Dec 1, 2026
-                    robot.shooter.on(); // Dec 1, 2026
-                    robot.intake.intakeTeleShoot();
+                    robot.shooter.enableMovingShotTarget();
+                    robot.shooter.on();
                     robot.gate.gateOpen();
+
+                    // Latch: once at target, keep feeding even if RPM dips below tolerance
+                    if (robot.shooter.atTarget()) {
+                        feedLatched = true;
+                    }
+
+                    if (feedLatched) {
+                        robot.intake.intakeTeleShoot();
+                    } else {
+                        robot.intake.stopTele();   // waiting for flywheel
+                    }
                 } else {
                     // Right bumper only: intake only
                     isFiring = false;
-                    robot.shooter.off(); // Dec 1, 2026
+                    robot.shooter.off();
                     robot.intake.intakeTele();
                     robot.gate.gateClosed();
                 }
-            }//added spitout
-            else if (gamepad1.left_trigger > 0.1){
+            } else if (gamepad1.left_trigger > 0.1) {
+                // Spitout
                 isFiring = false;
                 robot.intake.spitoutTele();
-            }
-            else {
+            } else {
                 if (currentGamepad1.left_bumper) {
-                    // Left bumper only: spin up shooter & open gate
+                    // Left bumper only: spin up shooter and open gate, NO intake/transfer
                     isFiring = true;
-                    robot.shooter.enableMovingShotTarget();// Dec 1, 2026
-                    robot.shooter.on();// Dec 1, 2026
+                    robot.shooter.enableMovingShotTarget();
+                    robot.shooter.on();
                     robot.intake.stopTele();
                     robot.gate.gateOpen();
                 } else {
@@ -154,10 +164,9 @@ public class TeleOp16205Drivecode extends LinearOpMode {
                     isFiring = false;
                     robot.gate.gateClosed();
                     robot.intake.stopTele();
-                    robot.shooter.off(); // Dec 1, 20   26
+                    robot.shooter.off();
                 }
             }
-
             /*--------------------------------------------------
             D-PAD TRIMS & SHOOTER / HOOD APPLICATION
             ---------------------------------------------------*/
@@ -220,10 +229,6 @@ public class TeleOp16205Drivecode extends LinearOpMode {
         // Stop all motors cleanly on OpMode stop
         robot.shooter.off();
         robot.intake.stopTele();
-        frontLeftDrive.setPower(0);
-        frontRightDrive.setPower(0);
-        backLeftDrive.setPower(0);
-        backRightDrive.setPower(0);
         robot.turret.stop();
     }
 
