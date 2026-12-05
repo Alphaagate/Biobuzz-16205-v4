@@ -205,10 +205,12 @@ INTAKE (Right Bumper) & SHOOTER (Left Bumper)
             if (currentGamepad1.dpad_right && !previousGamepad1.dpad_right) {
 //                hoodOffset += 0.03;
                 robot.turret.adjustTrim(-3.0);
+//                robot.turret.MIN_ANGLE_DEG += 3.0;
 
             } else if (currentGamepad1.dpad_left && !previousGamepad1.dpad_left) {
 //                hoodOffset -= 0.03;
                 robot.turret.adjustTrim(3.0);
+//                robot.turret.MIN_ANGLE_DEG -= 3.0;
 
             }
 

@@ -2,6 +2,8 @@
 package org.firstinspires.ftc.teamcode.pedro.mechanisms;
 
 import com.pedropathing.follower.Follower;
+import com.pedropathing.ivy.CommandBuilder;
+import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.math.Pose;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -281,6 +283,9 @@ public class ServoTurret {
         TRIM_DEG += deltaDeg;
     }
 
+    public CommandBuilder adjustTrimCommand() {
+        return Commands.instant(() -> adjustTrim(-5.0));
+    }
 
     public void adjustHeadingOffset(double d) {
 
