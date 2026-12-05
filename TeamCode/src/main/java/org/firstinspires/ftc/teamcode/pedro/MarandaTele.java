@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.pedro.mechanisms.MovingShotCalculator;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.ServoTurret;
 import org.firstinspires.ftc.teamcode.pedro.mechanisms.Shooter;
 
-@TeleOp(name = "MarandaTele ")
+@TeleOp(name = "MarandaTele")
 public class MarandaTele extends LinearOpMode {
 
     private Follower follower;
@@ -39,7 +39,6 @@ public class MarandaTele extends LinearOpMode {
     private DcMotorEx intake, transfer, frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive;
     private Servo hoodservo, rampservo;
     private boolean isFiring = false;
-    private boolean fireLatched = false; // stays true once shooter hits target, until LB released (prevents gate stutter)
     private IMU imu;
 
     @Override
@@ -131,13 +130,13 @@ public class MarandaTele extends LinearOpMode {
 
             // 4-point Relocalization
             if (currentGamepad1.start && !previousGamepad1.start) {
-                follower.setPose(new Pose(84.5, 8, Math.toRadians(90)));      // start
+                follower.setPose(new Pose(84.2, 5.8, Math.toRadians(90)));      // start
             } else if (currentGamepad1.x && !previousGamepad1.x) {
-                follower.setPose(new Pose(6.8, 8, Math.toRadians(0)));       // X
+                follower.setPose(new Pose(6.8, 8, Math.toRadians(270)));       // X
             } else if (currentGamepad1.y && !previousGamepad1.y) {
-                follower.setPose(new Pose(8, 134.2, Math.toRadians(0)));    // Y
+                follower.setPose(new Pose(8, 134.2, Math.toRadians(90)));    // Y
             } else if (currentGamepad1.b && !previousGamepad1.b) {
-                follower.setPose(new Pose(7.3, 55.4, Math.toRadians(270)));     // B
+                follower.setPose(new Pose(7.3, 55.4, Math.toRadians(0)));     // B
             }
 
             /*--------------------------------------------------
@@ -184,15 +183,7 @@ public class MarandaTele extends LinearOpMode {
             Left Bumper + Right Bumper — Shoot: Spins shooter + intake (-1.0); as soon as shooter.atTarget() is true, opens gate and feeds transfer (0.8).
             ---------------------------------------------------*/
             isFiring = currentGamepad1.left_bumper;
-            // Latch: once the flywheel reaches target while LB is held, stay ready until LB is released
-            // (RPM dips from each ball no longer close the gate mid-volley).
-            // Never ready if there's no valid shot solution (flywheel is off in that case).
-            if (!isFiring || !sol.valid) {
-                fireLatched = false;
-            } else if (shooter.atTarget()) { //shooter.atTarget():indicating whether the shooter's flywheel has reached—and stabilized at—its target speed.
-                fireLatched = true;
-            }
-            boolean readyToFire = fireLatched;
+            boolean readyToFire = isFiring && shooter.atTarget(); //shooter.atTarget():indicating whether the shooter's flywheel has reached—and stabilized at—its target speed.
 
             if (currentGamepad1.left_trigger > 0.3) {
                 // Pull Left Trigger: reverse intake & transfer to unjam / spit out balls
@@ -286,6 +277,7 @@ public class MarandaTele extends LinearOpMode {
             telemetry.addData("Hood Position", "%.3f", targetHood);
             telemetry.addData("Flywheel Target / Actual", "%.0f / %.0f", shooter.getTargetRpm(), shooter.getVelocityRpm());
             telemetry.addData("Shooter Ready", shooter.atTarget());
+            telemetry.addData("current ticks:", turret.getCurrentTicks());
             telemetry.addData("Turret Target / Actual (deg)", "%.1f / %.1f", turret.getTargetAngleDegrees(), turret.getTurretAngleDegrees());
             telemetry.update();
         }
