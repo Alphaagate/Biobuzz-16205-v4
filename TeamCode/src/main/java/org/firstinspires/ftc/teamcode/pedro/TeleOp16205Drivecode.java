@@ -149,7 +149,7 @@ INTAKE (Right Bumper) & SHOOTER (Left Bumper)
             }
 
             if (currentGamepad1.right_bumper) {
-                if (currentGamepad1.left_bumper) {
+                if (currentGamepad1.left_bumper||currentGamepad2.left_bumper) {
                     // Both bumpers: spin shooter, open gate, feed once the flywheel is ready
                     isFiring = true;
                     robot.shooter.enableMovingShotTarget();
@@ -253,7 +253,7 @@ Driver forward = Pedro +X
             telemetry.addData("Hood Position", "%.3f", targetHood);
             telemetry.addData("Flywheel Target / Actual", "%.0f / %.0f", robot.shooter.getTargetRpm(), robot.shooter.getVelocityRpm());
             telemetry.addData("Shooter Ready", robot.shooter.atTarget());
-            telemetry.addData("turret current, target", "%.1f / %.1f", robot.turret.getCurrentTicks(), robot.turret.getTargetTicks());
+            telemetry.addData("current ticks:", robot.turret.getCurrentTicks());
 
             telemetry.addData("Turret Target / Actual (deg)", "%.1f / %.1f", robot.turret.getTargetAngleDegrees(), robot.turret.getTurretAngleDegrees());
             telemetry.update();
